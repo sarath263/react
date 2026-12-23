@@ -3,7 +3,7 @@
 ## Title
 
 ```text
-[React] Add useGlobal and useGlobalSelector hooks for shared client state
+[React] Add useGlobalState and useGlobalSelector hooks for shared client state
 ```
 
 ---
@@ -13,7 +13,7 @@
 ```markdown
 ## Summary
 
-Adds two new client-side hooks—`useGlobal` and `useGlobalSelector`—to `react` for lightweight, selector-based shared state across components without requiring Context provider boilerplate or introducing new Fiber dispatcher methods.
+Adds two new client-side hooks—`useGlobalState` and `useGlobalSelector`—to `react` for lightweight, selector-based shared state across components without requiring Context provider boilerplate or introducing new Fiber dispatcher methods.
 
 ### Motivation
 
@@ -21,9 +21,9 @@ Apps frequently need fine-grained shared state where components subscribe only t
 
 ### API Overview
 
-- **`useGlobal(selector, initialValue?)`**
+- **`useGlobalState(selector, initialValue?)`**
   - Subscribes to a path selector string (e.g. `'state'`, `'state.user.name'`, `'state.items[0].title'`) and returns `[value, setValue]`.
-  - Root-level updates (`useGlobal('state')`) shallow-merge into the global state object and notify all subscribers.
+  - Root-level updates (`useGlobalState('state')`) shallow-merge into the global state object and notify all subscribers.
   - Nested path updates shallow-clone containers along `parentKeys` (using `shared/assign` for objects and `.slice()` for arrays) so parent-path selectors and concurrent snapshots never observe mutated references.
   - Missing intermediate parent paths throw `Error('<parentPath> not found')` (registered as production error code `674` in `scripts/error-codes/codes.json`).
   - Optional `initialValue` is applied once after mount inside `useEffect` (guarded by a ref) to avoid side effects during render and remain safe under StrictMode and concurrent rendering.
@@ -40,7 +40,7 @@ Apps frequently need fine-grained shared state where components subscribe only t
   - Caches parsed selector metadata and compiled path getters in a `Map`.
   - Uses `if (__DEV__)` gating around `window.GLOBAL_STATE` debug updates so production bundles incur no debug side effects or `process.env` reads.
   - Follows repository ESLint/Flow/Prettier rules (no `for...of`, no optional chaining, `@flow` types, `shared/assign`, `shared/isArray`, registered prod error code).
-- Re-exported `useGlobal` and `useGlobalSelector` from client entry points (not `ReactServer.js`, matching `useSyncExternalStore` and `useState`):
+- Re-exported `useGlobalState` and `useGlobalSelector` from client entry points (not `ReactServer.js`, matching `useSyncExternalStore` and `useState`):
   - `packages/react/src/ReactClient.js`
   - `packages/react/index.js`
   - `packages/react/index.development.js`
@@ -55,14 +55,14 @@ Apps frequently need fine-grained shared state where components subscribe only t
 ### Notes / Open Questions for Reviewers
 
 - **Release channel / feature flag**: Currently exported from default, experimental, stable, and fb client entry points for visibility. Happy to gate these behind a new flag in `packages/shared/ReactFeatureFlags.js` and limit exports to `index.experimental*.js` (or pair with an RFC) per maintainer preference.
-- **No `Root` helper exported**: Only `useGlobal` and `useGlobalSelector` are exposed on the public `react` surface.
+- **No `Root` helper exported**: Only `useGlobalState` and `useGlobalSelector` are exposed on the public `react` surface.
 - **Client-only**: Deliberately omitted from `ReactServer.js` since mutable global state subscriptions are incompatible with React Server Components.
 
 ## How did you test this change?
 
 Added `packages/react/src/__tests__/ReactGlobal-test.js` covering:
 - Root state merge updates and subscriber notifications.
-- One-time slice initialization via `useGlobal`'s second argument.
+- One-time slice initialization via `useGlobalState`'s second argument.
 - Immutable nested dot-path and bracket array-path updates, verifying parent reference changes and zero re-renders for unrelated sibling selectors.
 - Function selectors and returning `undefined` when a selector throws.
 - Throwing `'<parentPath> not found'` when updating a nested path whose parent is missing.
